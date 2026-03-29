@@ -39,7 +39,7 @@ type DBReader interface {
 	// Unlike QueryResources, it does not load all rows into memory at once.
 	StreamResources(ctx context.Context, kind, apiVersion, namespace,
 		name, continueId, continueDate string, labelFilters *models.LabelFilters,
-		creationTimestampAfter, creationTimestampBefore *time.Time, limit int,
+		creationTimestampAfter, creationTimestampBefore *time.Time, prunedFromEtcd *bool, limit int,
 		fn func(resource models.Resource) error) error
 	CountResources(ctx context.Context, kind, apiVersion, namespace, name string,
 		labelFilters *models.LabelFilters,

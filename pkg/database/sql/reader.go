@@ -86,7 +86,7 @@ func (db *sqlDatabaseImpl) applyResourceFilters(ctx context.Context, sb *sqlbuil
 // This is shared between QueryResources and StreamResources.
 func (db *sqlDatabaseImpl) buildResourceListQuery(ctx context.Context, kind, apiVersion, namespace, name,
 	continueId, continueDate string, labelFilters *models.LabelFilters,
-	creationTimestampAfter, creationTimestampBefore *time.Time, limit int) (*sqlbuilder.SelectBuilder, error) {
+	creationTimestampAfter, creationTimestampBefore *time.Time, prunedFromEtcd *bool, limit int) (*sqlbuilder.SelectBuilder, error) {
 	sb := db.selector.ResourceSelector()
 	isListQuery, err := db.applyResourceFilters(ctx, sb, kind, apiVersion, namespace, name,
 		labelFilters, creationTimestampAfter, creationTimestampBefore)

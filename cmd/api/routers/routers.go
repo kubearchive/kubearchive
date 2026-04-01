@@ -191,8 +191,8 @@ func (c *Controller) GetResources(context *gin.Context) {
 	queryCtx, queryCancel := c.queryContext(context.Request.Context())
 	defer queryCancel()
 	err = c.Database.StreamResources(
-		queryCtx, kind, apiVersion, namespace, name, id, date, labelFilters,
-		creationTimestampAfter, creationTimestampBefore, newLimit,
+		context.Request.Context(), kind, apiVersion, namespace, name, id, date, labelFilters,
+		creationTimestampAfter, creationTimestampBefore, prunedFromEtcd, newLimit,
 		func(resource labelFilter.Resource) error {
 			count++
 			if count > limit {

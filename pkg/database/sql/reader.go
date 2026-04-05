@@ -97,6 +97,20 @@ func (db *sqlDatabaseImpl) buildResourceListQuery(ctx context.Context, kind, api
 		if continueId != "" && continueDate != "" {
 			sb.Where(db.filter.CreationTSAndIDFilter(sb.Cond, continueDate, continueId))
 		}
+		if creationTimestampAfter != nil {
+			sb.Where(db.filter.CreationTimestampAfterFilter(sb.Cond, *creationTimestampAfter))
+		}
+		if creationTimestampBefore != nil {
+			sb.Where(db.filter.CreationTimestampBeforeFilter(sb.Cond, *creationTimestampBefore))
+		}
+		if prunedFromEtcd != nil && *prunedFromEtcd {
+			sb.Where(db.filter.PrunedFromEtcdFilter(sb.Cond))
+		}
+		if !labelFilters.IsEmpty() {
+			if err := db.filter.ApplyLabelFilters(ctx, db.db, sb, labelFilters); err != nil {
+				return nil, err
+			}
+		}
 		sb = db.sorter.CreationTSAndIDSorter(sb)
 		sb.Limit(limit)
 	}

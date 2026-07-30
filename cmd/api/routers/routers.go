@@ -109,7 +109,7 @@ func (c *Controller) GetResources(context *gin.Context) {
 		}
 	}
 
-	prunedFromEtcd, err := parseBoolQuery(context, "prunedFromEtcd")
+	prunedFromEtcd, err := parseBoolQuery(context, "pruned")
 	if err != nil {
 		abort.Abort(context, err, http.StatusBadRequest)
 		return

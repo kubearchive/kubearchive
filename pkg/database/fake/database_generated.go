@@ -249,7 +249,7 @@ func (f *fakeDatabase) CountResources(ctx context.Context, kind, version, namesp
 		return 0, f.err
 	}
 	resources := f.queryFilteredResources(ctx, kind, version, namespace, name,
-		"", "", creationTimestampAfter, creationTimestampBefore, 0)
+		"", "", creationTimestampAfter, creationTimestampBefore, nil, 0)
 	return int64(len(resources)), nil
 }
 
@@ -268,7 +268,7 @@ func (f *fakeDatabase) StreamResources(queryCtx context.Context, kind, version, 
 	if f.err != nil {
 		return f.err
 	}
-	resources := f.queryFilteredResources(ctx, kind, version, namespace, name,
+	resources := f.queryFilteredResources(queryCtx, kind, version, namespace, name,
 		continueId, continueDate, creationTimestampAfter, creationTimestampBefore, prunedFromEtcd, limit)
 	for _, resource := range resources {
 		if err := fn(resource); err != nil {

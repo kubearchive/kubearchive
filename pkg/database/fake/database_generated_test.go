@@ -308,7 +308,7 @@ func TestWriteUrls(t *testing.T) {
 			if tt.urlErr != nil {
 				db = NewFakeDatabaseWithUrlError(tt.urlErr)
 			} else {
-				db = NewFakeDatabase(testResources, tt.initialLogUrls)
+				db = NewFakeDatabase(nil, tt.initialLogUrls)
 			}
 			_, err := db.WriteResource(context.Background(), tt.obj, []byte(""), time.Now(), tt.newUrls...)
 			if tt.urlErr != nil {

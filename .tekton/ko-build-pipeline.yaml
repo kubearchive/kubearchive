@@ -67,7 +67,7 @@ spec:
       description: PR tag to use on image
       name: pr-tag
       type: string
-    - default: quay.io/konflux-ci/operator-sdk-builder:latest@sha256:5c68850321d32d4266b94bf77cfa45b0ce03dc9633ebc20ce51f04f31fd23080
+    - default: quay.io/konflux-ci/operator-sdk-builder:latest@sha256:90825c51d413c49fa355adb4aca40571b60ea94ad2a1e58d3e68e2801c84fa64
       description: Script runner image
       name: script-runner-image
       type: string
@@ -182,7 +182,7 @@ spec:
           - name: name
             value: ko-oci-ta
           - name: bundle
-            value: quay.io/konflux-ci/tekton-catalog/task-ko-oci-ta:0.1@sha256:2342ad13c65d5c62aa6ae466ee642afac9fe80a697ee151b6ec3afd4b575f665
+            value: quay.io/konflux-ci/tekton-catalog/task-ko-oci-ta:0.1@sha256:5869c9af618f4f80ee6a39eef09215ca4b0c1e5a03f55fb737dbd8c7ac6f0cdf
           - name: kind
             value: task
         resolver: bundles

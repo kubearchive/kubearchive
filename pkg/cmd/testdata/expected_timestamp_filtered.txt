@@ -1,2 +1,2 @@
-NAME      IN-CLUSTER   ARCHIVED   AGE
-new-pod   yes          no         5m
+NAME      IN-CLUSTER   ARCHIVED   PRUNED   AGE
+new-pod   yes          no         no       5m

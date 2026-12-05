@@ -86,7 +86,7 @@ func (db *sqlDatabaseImpl) applyResourceFilters(ctx context.Context, sb *sqlbuil
 // This is shared between QueryResources and StreamResources.
 func (db *sqlDatabaseImpl) buildResourceListQuery(ctx context.Context, kind, apiVersion, namespace, name,
 	continueId, continueDate string, labelFilters *models.LabelFilters,
-	creationTimestampAfter, creationTimestampBefore *time.Time, limit int) (*sqlbuilder.SelectBuilder, error) {
+	creationTimestampAfter, creationTimestampBefore *time.Time, prunedFromEtcd *bool, limit int) (*sqlbuilder.SelectBuilder, error) {
 	sb := db.selector.ResourceSelector()
 	isListQuery, err := db.applyResourceFilters(ctx, sb, kind, apiVersion, namespace, name,
 		labelFilters, creationTimestampAfter, creationTimestampBefore)
@@ -96,6 +96,9 @@ func (db *sqlDatabaseImpl) buildResourceListQuery(ctx context.Context, kind, api
 	if isListQuery {
 		if continueId != "" && continueDate != "" {
 			sb.Where(db.filter.CreationTSAndIDFilter(sb.Cond, continueDate, continueId))
+		}
+		if prunedFromEtcd != nil {
+			sb.Where(db.filter.DeletionTimestampFilter(sb.Cond, prunedFromEtcd))
 		}
 		sb = db.sorter.CreationTSAndIDSorter(sb)
 		sb.Limit(limit)
@@ -129,9 +132,9 @@ func (db *sqlDatabaseImpl) CountResources(ctx context.Context, kind, apiVersion,
 
 func (db *sqlDatabaseImpl) QueryResources(ctx context.Context, kind, apiVersion, namespace, name,
 	continueId, continueDate string, labelFilters *models.LabelFilters,
-	creationTimestampAfter, creationTimestampBefore *time.Time, limit int) ([]models.Resource, error) {
+	creationTimestampAfter, creationTimestampBefore *time.Time, prunedFromEtcd *bool, limit int) ([]models.Resource, error) {
 	sb, err := db.buildResourceListQuery(ctx, kind, apiVersion, namespace, name,
-		continueId, continueDate, labelFilters, creationTimestampAfter, creationTimestampBefore, limit)
+		continueId, continueDate, labelFilters, creationTimestampAfter, creationTimestampBefore, prunedFromEtcd, limit)
 	if err != nil {
 		return nil, err
 	}
@@ -140,10 +143,10 @@ func (db *sqlDatabaseImpl) QueryResources(ctx context.Context, kind, apiVersion,
 
 func (db *sqlDatabaseImpl) StreamResources(ctx context.Context, kind, apiVersion, namespace, name,
 	continueId, continueDate string, labelFilters *models.LabelFilters,
-	creationTimestampAfter, creationTimestampBefore *time.Time, limit int,
+	creationTimestampAfter, creationTimestampBefore *time.Time, prunedFromEtcd *bool, limit int,
 	fn func(resource models.Resource) error) error {
 	sb, err := db.buildResourceListQuery(ctx, kind, apiVersion, namespace, name,
-		continueId, continueDate, labelFilters, creationTimestampAfter, creationTimestampBefore, limit)
+		continueId, continueDate, labelFilters, creationTimestampAfter, creationTimestampBefore, prunedFromEtcd, limit)
 	if err != nil {
 		return err
 	}

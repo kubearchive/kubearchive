@@ -892,11 +892,11 @@ func (s *slowDBReader) block(ctx context.Context) error {
 	}
 }
 
-func (s *slowDBReader) QueryResources(ctx context.Context, _, _, _, _, _, _ string, _ *models.LabelFilters, _, _ *time.Time, _ int) ([]models.Resource, error) {
+func (s *slowDBReader) QueryResources(ctx context.Context, _, _, _, _, _, _ string, _ *models.LabelFilters, _, _ *time.Time, _ *bool, _ int) ([]models.Resource, error) {
 	return nil, s.block(ctx)
 }
 
-func (s *slowDBReader) StreamResources(queryCtx context.Context, _, _, _, _, _, _ string, _ *models.LabelFilters, _, _ *time.Time, _ int, _ func(models.Resource) error) error {
+func (s *slowDBReader) StreamResources(queryCtx context.Context, _, _, _, _, _, _ string, _ *models.LabelFilters, _, _ *time.Time, _ *bool, _ int, _ func(models.Resource) error) error {
 	return s.block(queryCtx)
 }
 

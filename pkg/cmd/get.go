@@ -41,6 +41,7 @@ type GetOptions struct {
 	IsValidOutput          bool
 	InCluster              bool
 	Archived               bool
+	Pruned                 bool
 	Limit                  int
 	PageSize               int
 	After                  time.Time
@@ -53,13 +54,14 @@ type ResourceWithAvailability struct {
 	Resource  *unstructured.Unstructured
 	InCluster bool
 	Archived  bool
+	Pruned    bool
 }
 
 // KubeArchiveResponse represents the response structure from KubeArchive API
 type KubeArchiveResponse struct {
 	Kind       string                      `json:"kind"`
 	APIVersion string                      `json:"apiVersion"`
-	Metadata   map[string]interface{}      `json:"metadata"`
+	Metadata   map[string]any              `json:"metadata"`
 	Items      []unstructured.Unstructured `json:"items"`
 }
 
@@ -113,6 +115,7 @@ func NewGetCmd() *cobra.Command {
 	cmd.Flags().StringVarP(&o.LabelSelector, "selector", "l", o.LabelSelector, "Selector (label query) to filter on, supports '=', '==', '!=', 'in', 'notin'.(e.g. -l key1=value1,key2=value2,key3 in (value3)). Matching objects must satisfy all of the specified label constraints.")
 	cmd.Flags().BoolVar(&o.InCluster, "in-cluster", true, "Include resources from the Kubernetes cluster.")
 	cmd.Flags().BoolVar(&o.Archived, "archived", true, "Include resources from KubeArchive.")
+	cmd.Flags().BoolVar(&o.Pruned, "pruned", true, "Include resources pruned from Etcd only.")
 	cmd.Flags().IntVar(&o.Limit, "limit", o.Limit, "Maximum number of resources to return (default 100, 0 for all).")
 	cmd.Flags().IntVar(&o.PageSize, "page-size", 0, "Number of resources per KubeArchive API request (default: min(limit, 1000), max: 1000).")
 	cmd.Flags().TimeVar(&o.After, "after", time.Time{}, []string{time.RFC3339}, "Only return resources created after this timestamp (RFC3339 format, e.g., 2023-01-01T12:00:00Z).")
@@ -150,6 +153,9 @@ func (o *GetOptions) buildKubeArchiveQueryParams() url.Values {
 	}
 	if o.Before.Before(time.Now()) {
 		params.Set("creationTimestampBefore", o.Before.Format(time.RFC3339))
+	}
+	if o.Pruned {
+		params.Set("pruned", "true")
 	}
 
 	return params
@@ -195,6 +201,13 @@ func (o *GetOptions) Complete(flags *pflag.FlagSet, args []string) error {
 		return fmt.Errorf("cannot specify both a resource name and a label selector")
 	}
 
+	// Handle --pruned flag logic
+	if flags.Changed("pruned") && o.Pruned {
+		// --pruned only makes sense for archived resources
+		o.InCluster = false
+		o.Archived = true
+	}
+
 	// Validate that at least one flag is true
 	if !o.InCluster && !o.Archived {
 		return fmt.Errorf("at least one of --in-cluster or --archived must be true")
@@ -204,6 +217,8 @@ func (o *GetOptions) Complete(flags *pflag.FlagSet, args []string) error {
 	}
 	if flags.Changed("in-cluster") && o.InCluster {
 		o.Archived = false
+		// If switching to in-cluster only, disable pruned filter
+		o.Pruned = false
 	}
 
 	// --count only works with KubeArchive (Kubernetes API doesn't support server-side counting)
@@ -295,14 +310,22 @@ func mergeSortedResources(
 				result[idx].InCluster = true
 			} else {
 				result[idx].Archived = true
+				// Check if resource is pruned (has deletionTimestamp)
+				if !resource.GetDeletionTimestamp().IsZero() {
+					result[idx].Pruned = true
+				}
 			}
 			continue
 		}
+
+		// Check if resource is pruned (has deletionTimestamp)
+		isPruned := !fromK8s && !resource.GetDeletionTimestamp().IsZero()
 
 		resourceWithAvailability := &ResourceWithAvailability{
 			Resource:  resource,
 			InCluster: fromK8s,
 			Archived:  !fromK8s,
+			Pruned:    isPruned,
 		}
 
 		result = slices.Insert(result, idx, resourceWithAvailability)
@@ -840,6 +863,7 @@ func (o *GetOptions) printPaginationMessage(count int, oldestTimestamp time.Time
 		fmt.Fprintf(&nextCmd, " --selector '%s'", o.LabelSelector)
 	}
 
+	// Add limit
 	fmt.Fprintf(&nextCmd, " --limit %d", o.Limit)
 
 	// Subtract 1 nanosecond to ensure we don't include the same resource again
@@ -859,6 +883,80 @@ func (o *GetOptions) printPaginationMessage(count int, oldestTimestamp time.Time
 
 	if o.OutputFormat != "" {
 		fmt.Fprintf(&nextCmd, " --output %s", o.OutputFormat)
+	}
+
+	fmt.Fprintf(o.ErrOut, "\nResults are trimmed to %d, to get the next page of elements, run:\n  %s\n", len(resources), nextCmd.String())
+	return nil
+}
+
+func (o *GetOptions) printResources(resources []*ResourceWithAvailability) error {
+
+	if o.OutputFormat != "" {
+		// For JSON/YAML output, just print the resources without availability info
+		printer, printerErr := o.JSONYamlPrintFlags.ToPrinter(o.OutputFormat)
+		if printerErr != nil {
+			return printerErr
+		}
+		list := &unstructured.UnstructuredList{
+			Object: map[string]any{
+				"kind":       "List",
+				"apiVersion": "v1",
+				"metadata": map[string]any{
+					"resourceVersion": "",
+				},
+			},
+		}
+
+		for _, resourceWithAvailability := range resources {
+			list.Items = append(list.Items, *resourceWithAvailability.Resource)
+		}
+
+		if printErr := printer.PrintObj(list, o.Out); printErr != nil {
+			return printErr
+		}
+	} else {
+		// Custom table output with availability columns
+		return o.printCustomTable(resources)
+	}
+
+	return nil
+}
+
+func (o *GetOptions) printCustomTable(resources []*ResourceWithAvailability) error {
+	w := tabwriter.NewWriter(o.Out, 0, 0, 3, ' ', 0)
+	defer w.Flush()
+
+	// Print header
+	fmt.Fprintln(w, "NAME\tIN-CLUSTER\tARCHIVED\tPRUNED\tAGE")
+
+	// Print each resource
+	for _, resourceWithAvailability := range resources {
+		obj := resourceWithAvailability.Resource
+		name := obj.GetName()
+
+		// Format availability columns
+		inCluster := "no"
+		if resourceWithAvailability.InCluster {
+			inCluster = "yes"
+		}
+
+		archived := "no"
+		if resourceWithAvailability.Archived {
+			archived = "yes"
+		}
+
+		pruned := "no"
+		if resourceWithAvailability.Pruned {
+			pruned = "yes"
+		}
+
+		// Calculate age
+		age := "<unknown>"
+		if !obj.GetCreationTimestamp().Time.IsZero() {
+			age = duration.HumanDuration(time.Since(obj.GetCreationTimestamp().Time))
+		}
+
+		fmt.Fprintf(w, "%s\t%s\t%s\t%s\t%s\n", name, inCluster, archived, pruned, age)
 	}
 
 	fmt.Fprintf(o.ErrOut, "\nResults are trimmed to %d, to get the next page of elements, run:\n  %s\n", count, nextCmd.String())

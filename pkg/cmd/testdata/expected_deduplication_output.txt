@@ -1,2 +1,2 @@
-NAME            IN-CLUSTER   ARCHIVED   AGE
-duplicate-pod   yes          yes        5m
+NAME            IN-CLUSTER   ARCHIVED   PRUNED   AGE
+duplicate-pod   yes          yes        no       5m

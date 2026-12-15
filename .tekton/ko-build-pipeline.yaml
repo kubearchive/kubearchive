@@ -146,7 +146,7 @@ spec:
           - name: name
             value: prefetch-dependencies-oci-ta
           - name: bundle
-            value: quay.io/konflux-ci/tekton-catalog/task-prefetch-dependencies-oci-ta:0.12.2@sha256:8ef55fc8841fbdf19a4975e29dc5968d25876dcc8c5a008328ca085cabe0e8d8
+            value: quay.io/konflux-ci/tekton-catalog/task-prefetch-dependencies-oci-ta:0.12.2@sha256:3b6539a09ad80fd042de4a2a3e3073ca214bbac079511e03100b26bff62a3846
           - name: kind
             value: task
         resolver: bundles
@@ -223,7 +223,7 @@ spec:
           - name: name
             value: source-build-oci-ta
           - name: bundle
-            value: quay.io/konflux-ci/tekton-catalog/task-source-build-oci-ta:0.4.1@sha256:ae07b92e544335787804e299b63999abe287429bf7d0883342c111194965204a
+            value: quay.io/konflux-ci/tekton-catalog/task-source-build-oci-ta:0.4.1@sha256:9a2a3b914a7491e051898740840132fc3109f048735c6753ae25ce6ee19a96ae
           - name: kind
             value: task
         resolver: bundles

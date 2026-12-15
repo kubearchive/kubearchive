@@ -252,8 +252,8 @@ github.com/mxk/go-flowrate v0.0.0-20140419014527-cca7078d478f h1:y5//uYreIhSUg3J
 github.com/mxk/go-flowrate v0.0.0-20140419014527-cca7078d478f/go.mod h1:ZdcZmHo+o7JKHSa8/e818NopupXU1YMK5fe1lsApnBw=
 github.com/ohler55/ojg v1.28.10 h1:iiz3DfdNAXNl6t6JM/6Pf3XMPkEABO5HvHpTV+ApMaw=
 github.com/ohler55/ojg v1.28.10/go.mod h1:/Y5dGWkekv9ocnUixuETqiL58f+5pAsUfg5P8e7Pa2o=
-github.com/onsi/ginkgo/v2 v2.36.0 h1:l8YMuxq4X1Pm4ePlMPUJEtctUbTiy+nsmqhAXMGDulY=
-github.com/onsi/ginkgo/v2 v2.36.0/go.mod h1:kkLpw3y0uKVZHejGixkC77HvXTQt25F6RaUIKHQym4I=
+github.com/onsi/ginkgo/v2 v2.37.0 h1:BvjLVnxfyeQIBZDHuKXMpbW/rJWfegBxsGkw7n04mTA=
+github.com/onsi/ginkgo/v2 v2.37.0/go.mod h1:kkLpw3y0uKVZHejGixkC77HvXTQt25F6RaUIKHQym4I=
 github.com/onsi/gomega v1.44.0 h1:eAiGl3Pw5jz5GQdDff0BcxYpAX1JxW8xD7mFUuwNfZQ=
 github.com/onsi/gomega v1.44.0/go.mod h1:e/C2HwaZ1DhvjzXXuFhcR7hY7Sh9pl7MmoWKEjzwcdA=
 github.com/opencontainers/go-digest v1.0.0 h1:apOUWs51W5PlhuyGyz9FCeeBIOUDA/6nW8Oi/yOhh5U=

@@ -452,7 +452,7 @@ spec:
           - name: name
             value: sast-crypto-scan-oci-ta
           - name: bundle
-            value: quay.io/konflux-ci/tekton-catalog/task-sast-crypto-scan-oci-ta:0.4.1@sha256:fa1bd7803927400b9d9b70a12a6bc40dc75465170b2d50adcf62ff96d8bbcf51
+            value: quay.io/konflux-ci/tekton-catalog/task-sast-crypto-scan-oci-ta:0.4.1@sha256:8af96471343bac9038b6dde15a35d84828d9b774abe9efdbd4c038abf8cbb07b
       params:
         - name: image-digest
           value: $(tasks.build-image-index.results.IMAGE_DIGEST)

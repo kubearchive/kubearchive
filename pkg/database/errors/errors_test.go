@@ -56,6 +56,26 @@ func TestWrapQueryError(t *testing.T) {
 			expected: &pq.Error{Code: "42P01", Message: "relation does not exist"},
 		},
 		{
+			name: "cancelled context with postgresql 57014 returns query timeout",
+			ctxFunc: func() context.Context {
+				ctx, cancel := context.WithCancel(context.Background())
+				cancel()
+				return ctx
+			},
+			err:      &pq.Error{Code: "57014", Message: "canceling statement due to user request"},
+			expected: ErrQueryTimeout,
+		},
+		{
+			name: "cancelled context with non-pq error returns context cancelled",
+			ctxFunc: func() context.Context {
+				ctx, cancel := context.WithCancel(context.Background())
+				cancel()
+				return ctx
+			},
+			err:      errors.New("some error"),
+			expected: ErrContextCancelled,
+		},
+		{
 			name:     "generic error not wrapped",
 			ctxFunc:  func() context.Context { return context.Background() },
 			err:      errors.New("some other error"),
@@ -78,6 +98,20 @@ func TestWrapQueryError(t *testing.T) {
 			if tt.expected == ErrContextQueryTimeout {
 				if !errors.Is(result, ErrContextQueryTimeout) {
 					t.Errorf("expected ErrContextQueryTimeout, got %v", result)
+				}
+				return
+			}
+
+			if tt.expected == ErrQueryTimeout {
+				if !errors.Is(result, ErrQueryTimeout) {
+					t.Errorf("expected ErrQueryTimeout, got %v", result)
+				}
+				return
+			}
+
+			if tt.expected == ErrContextCancelled {
+				if !errors.Is(result, ErrContextCancelled) {
+					t.Errorf("expected ErrContextCancelled, got %v", result)
 				}
 				return
 			}
